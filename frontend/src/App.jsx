@@ -1,64 +1,93 @@
-import { useEffect, useState } from "react";
-import { fetchProperties } from "./api/client.js";
+import { useEffect, useMemo, useState } from "react";
+import {
+  fetchMarketDistricts,
+  fetchMarketNeighbourhoods,
+  hasLiveApi,
+} from "./api/client.js";
 import DistrictChart from "./components/DistrictChart.jsx";
 import KpiCards from "./components/KpiCards.jsx";
-import PropertyTable from "./components/PropertyTable.jsx";
+import MarketTable from "./components/MarketTable.jsx";
+import snapshot from "./data/marketSnapshot.json";
 
-const DEMO_PROPERTIES = [
-  {
-    id: "demo-1",
-    title: "Synthetic demo flat in Eixample",
-    district: "Eixample",
-    priceEur: 540000,
-    surfaceM2: 92,
-    pricePerM2: 5869.57,
-    rooms: 3,
-  },
-  {
-    id: "demo-2",
-    title: "Synthetic demo studio in Gràcia",
-    district: "Gràcia",
-    priceEur: 285000,
-    surfaceM2: 54,
-    pricePerM2: 5277.78,
-    rooms: 1,
-  },
-];
+const YEARS = snapshot.years;
+const DEFAULT_YEAR = Math.max(...YEARS);
+
+function snapshotView(year, districtCode) {
+  const districts = snapshot.districtsByYear[String(year)] || [];
+  const neighbourhoods = (snapshot.neighbourhoodsByYear[String(year)] || []).filter(
+    (item) => !districtCode || item.districtCode === Number(districtCode),
+  );
+  return {
+    districts: districtCode
+      ? districts.filter((item) => item.districtCode === Number(districtCode))
+      : districts,
+    neighbourhoods,
+  };
+}
 
 export default function App() {
-  const [properties, setProperties] = useState([]);
+  const [year, setYear] = useState(DEFAULT_YEAR);
+  const [districtCode, setDistrictCode] = useState("");
+  const [districts, setDistricts] = useState([]);
+  const [neighbourhoods, setNeighbourhoods] = useState([]);
   const [status, setStatus] = useState("loading");
-  const [error, setError] = useState("");
-  const [district, setDistrict] = useState("");
-  const [usingDemo, setUsingDemo] = useState(false);
+  const [mode, setMode] = useState(hasLiveApi ? "live" : "snapshot");
+  const [notice, setNotice] = useState("");
 
-  async function load(nextDistrict = district) {
+  const districtOptions = useMemo(
+    () => snapshot.districtsByYear[String(DEFAULT_YEAR)] || [],
+    [],
+  );
+
+  async function load(nextYear = year, nextDistrict = districtCode) {
     setStatus("loading");
-    setError("");
-    setUsingDemo(false);
-    try {
-      const page = await fetchProperties({ district: nextDistrict });
-      setProperties(page.content || []);
-      setStatus("ready");
-    } catch (err) {
-      setError(err.message || "Could not load properties");
-      setStatus("error");
+    setNotice("");
+    if (hasLiveApi) {
+      try {
+        const [districtRows, neighbourhoodRows] = await Promise.all([
+          fetchMarketDistricts(nextYear),
+          fetchMarketNeighbourhoods(nextYear, nextDistrict),
+        ]);
+        setDistricts(
+          nextDistrict
+            ? districtRows.filter((item) => item.districtCode === Number(nextDistrict))
+            : districtRows,
+        );
+        setNeighbourhoods(
+          neighbourhoodRows.map((item) => ({ ...item, rank: item.cityRank })),
+        );
+        setMode("live");
+        setStatus("ready");
+        return;
+      } catch (err) {
+        setNotice(
+          `Live API unavailable (${err.message}). Showing the official-data snapshot instead.`,
+        );
+      }
     }
+    const view = snapshotView(nextYear, nextDistrict);
+    setDistricts(view.districts);
+    setNeighbourhoods(view.neighbourhoods);
+    setMode("snapshot");
+    setStatus("ready");
   }
 
   useEffect(() => {
-    load("");
+    load(DEFAULT_YEAR, "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const retrievedDate = snapshot.retrievedAt?.slice(0, 10);
 
   return (
     <main className="shell">
       <header className="hero">
-        <p className="eyebrow">Java · Python AI · Data Engineering · BI</p>
+        <p className="eyebrow">Java · Python · Data Engineering · BI</p>
         <h1>Barcelona Housing Intelligence</h1>
         <p>
-          Secure APIs and reliable data products for understanding housing prices by district.
-          Demo data is synthetic until an official open-data source is integrated.
+          Real residential market activity in Barcelona from official notarial
+          transaction records — by district and neighbourhood. This dataset
+          measures transaction volume and surface; it contains no prices.
         </p>
         <form
           className="filters"
@@ -68,45 +97,90 @@ export default function App() {
           }}
         >
           <label>
-            District
-            <input
-              value={district}
-              onChange={(event) => setDistrict(event.target.value)}
-              placeholder="Eixample"
-            />
+            Year
+            <select
+              value={year}
+              onChange={(event) => {
+                const nextYear = Number(event.target.value);
+                setYear(nextYear);
+                load(nextYear, districtCode);
+              }}
+            >
+              {YEARS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
           </label>
-          <button type="submit">Search</button>
+          <label>
+            District
+            <select
+              value={districtCode}
+              onChange={(event) => {
+                setDistrictCode(event.target.value);
+                load(year, event.target.value);
+              }}
+            >
+              <option value="">All districts</option>
+              {districtOptions.map((item) => (
+                <option key={item.districtCode} value={item.districtCode}>
+                  {item.districtName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Refresh</button>
         </form>
       </header>
 
-      {usingDemo && <p className="notice">Showing clearly labelled synthetic demo data.</p>}
-      {status === "loading" && <p className="state">Loading properties…</p>}
-      {status === "error" && (
-        <section className="state error" role="alert">
-          <h2>API unavailable</h2>
-          <p>{error}. Start the backend or preview the interface with synthetic demo data.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setProperties(DEMO_PROPERTIES);
-              setUsingDemo(true);
-              setStatus("ready");
-            }}
-          >
-            Load synthetic demo
-          </button>
-        </section>
+      <p className="notice">
+        {mode === "live"
+          ? "Live data from the Spring Boot API (official Open Data BCN source)."
+          : `Official-data snapshot retrieved ${retrievedDate} — real Open Data BCN records, not synthetic demo data.`}
+      </p>
+      {notice && (
+        <p className="notice" role="alert">
+          {notice}
+        </p>
       )}
-      {status === "ready" && properties.length === 0 && (
-        <p className="state">No properties found for this filter yet.</p>
+
+      {status === "loading" && <p className="state">Loading market data…</p>}
+      {status === "ready" && districts.length === 0 && (
+        <p className="state">No market data found for this filter.</p>
       )}
-      {status === "ready" && properties.length > 0 && (
+      {status === "ready" && districts.length > 0 && (
         <>
-          <KpiCards properties={properties} />
-          <DistrictChart properties={properties} />
-          <PropertyTable properties={properties} />
+          <KpiCards districts={districts} neighbourhoods={neighbourhoods} year={year} />
+          <DistrictChart districts={districts} />
+          <MarketTable neighbourhoods={neighbourhoods} />
         </>
       )}
+
+      <footer className="panel">
+        <h2>Source &amp; licence</h2>
+        <p>
+          Data: {snapshot.source}, datasets {snapshot.datasets.join(" + ")},
+          retrieved {retrievedDate} via {snapshot.retrievalMethod}. Licensed
+          under{" "}
+          <a href={snapshot.licenceUrl} target="_blank" rel="noreferrer">
+            {snapshot.licence}
+          </a>
+          .
+        </p>
+        <p>{snapshot.caveat}</p>
+        <p>
+          Pipeline: Python ETL with data-quality checks and idempotent
+          PostgreSQL loader · API: Java/Spring Boot · Code:{" "}
+          <a
+            href="https://github.com/fernandurgt/barcelona-housing-intelligence"
+            target="_blank"
+            rel="noreferrer"
+          >
+            github.com/fernandurgt/barcelona-housing-intelligence
+          </a>
+        </p>
+      </footer>
     </main>
   );
 }

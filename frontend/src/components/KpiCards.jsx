@@ -1,26 +1,33 @@
-function median(values) {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
+const number = new Intl.NumberFormat("en-IE");
 
-const eur = new Intl.NumberFormat("en-IE", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-
-export default function KpiCards({ properties }) {
-  const medianPrice = median(properties.map((item) => Number(item.priceEur)));
-  const medianPerM2 = median(properties.map((item) => Number(item.pricePerM2)));
-  const districts = new Set(properties.map((item) => item.district)).size;
+export default function KpiCards({ districts, neighbourhoods, year }) {
+  const totalTransactions = districts.reduce(
+    (sum, item) => sum + (item.knownTransactions || 0),
+    0,
+  );
+  const suppressedCells = districts.reduce(
+    (sum, item) => sum + (item.suppressedCells || 0),
+    0,
+  );
+  const weightedSurface = districts.reduce(
+    (acc, item) => {
+      if (item.avgSurfaceM2PerTransaction && item.knownTransactions) {
+        acc.surface += item.avgSurfaceM2PerTransaction * item.knownTransactions;
+        acc.transactions += item.knownTransactions;
+      }
+      return acc;
+    },
+    { surface: 0, transactions: 0 },
+  );
+  const avgSurface = weightedSurface.transactions
+    ? weightedSurface.surface / weightedSurface.transactions
+    : null;
 
   const cards = [
-    ["Listings in view", properties.length],
-    ["Median price", medianPrice ? eur.format(medianPrice) : "—"],
-    ["Median price/m²", medianPerM2 ? eur.format(medianPerM2) : "—"],
-    ["Districts", districts],
+    [`Known residential transactions (${year})`, number.format(totalTransactions)],
+    ["Districts / neighbourhoods", `${districts.length} / ${neighbourhoods.length}`],
+    ["Avg surface per transaction", avgSurface ? `${avgSurface.toFixed(1)} m²` : "—"],
+    ["Suppressed small cells excluded", number.format(suppressedCells)],
   ];
 
   return (

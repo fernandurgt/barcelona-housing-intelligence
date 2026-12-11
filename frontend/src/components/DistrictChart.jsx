@@ -1,31 +1,26 @@
-export default function DistrictChart({ properties }) {
-  const grouped = properties.reduce((acc, item) => {
-    acc[item.district] = acc[item.district] || [];
-    acc[item.district].push(Number(item.pricePerM2));
-    return acc;
-  }, {});
-
-  const rows = Object.entries(grouped)
-    .map(([district, values]) => ({
-      district,
-      average: values.reduce((sum, value) => sum + value, 0) / values.length,
-    }))
-    .sort((a, b) => b.average - a.average);
+export default function DistrictChart({ districts }) {
+  const rows = [...districts]
+    .filter((item) => item.knownTransactions)
+    .sort((a, b) => b.knownTransactions - a.knownTransactions);
 
   if (!rows.length) return null;
-  const max = Math.max(...rows.map((row) => row.average));
+  const max = Math.max(...rows.map((row) => row.knownTransactions));
 
   return (
     <section className="panel">
-      <h2>Average price/m² by district</h2>
+      <h2>Known residential transactions by district</h2>
       <div className="bars">
         {rows.map((row) => (
-          <div className="bar-row" key={row.district}>
-            <span>{row.district}</span>
-            <svg viewBox="0 0 100 8" role="img" aria-label={`${row.district} average price per square metre`}>
-              <rect width={(row.average / max) * 100} height="8" rx="4" />
+          <div className="bar-row" key={row.districtCode}>
+            <span>{row.districtName}</span>
+            <svg
+              viewBox="0 0 100 8"
+              role="img"
+              aria-label={`${row.districtName}: ${row.knownTransactions} known residential transactions`}
+            >
+              <rect width={(row.knownTransactions / max) * 100} height="8" rx="4" />
             </svg>
-            <strong>€{Math.round(row.average).toLocaleString("en-IE")}</strong>
+            <strong>{row.knownTransactions.toLocaleString("en-IE")}</strong>
           </div>
         ))}
       </div>

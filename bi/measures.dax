@@ -1,0 +1,111 @@
+// ============================================================
+// Barcelona Housing Intelligence — DAX measures
+// Paste each measure into Power BI Desktop (Modeling > New measure)
+// after importing bi/data/*.csv. Table names assume the CSV names:
+//   fact_market_monthly, dim_district, dim_neighbourhood,
+//   dim_use_type, dim_date
+// Default scope: residential use (use_type_code = 1). Totals are
+// LOWER BOUNDS: suppressed cells (..) are excluded, never zero.
+// ============================================================
+
+// --- Core volume -------------------------------------------------
+
+// Known transactions in current filter context (residential default
+// is applied by the page slicer on dim_use_type, or bake it in with
+// the variant below).
+Transactions Known =
+SUM ( fact_market_monthly[transactions] )
+
+// Same, always residential regardless of slicers.
+Transactions Residential =
+CALCULATE (
+    [Transactions Known],
+    dim_use_type[use_type_code] = 1
+)
+
+// --- Surface ------------------------------------------------------
+
+// Weighted average surface per transaction. Uses ONLY paired cells
+// (both transactions and surface known) — never average the
+// per-cell averages.
+Avg Surface m2 Weighted =
+DIVIDE (
+    SUM ( fact_market_monthly[paired_surface_m2] ),
+    SUM ( fact_market_monthly[paired_transactions] )
+)
+
+// --- Share and rank ------------------------------------------------
+
+// Share of city transactions; denominator ignores district and
+// neighbourhood filters but keeps year/use-type context.
+Share of City % =
+DIVIDE (
+    [Transactions Known],
+    CALCULATE (
+        [Transactions Known],
+        ALL ( dim_district ),
+        ALL ( dim_neighbourhood )
+    )
+)
+// Format as percentage, 1 decimal.
+
+// Rank of the current district/neighbourhood within the visible set.
+// Use on a table/bar visual grouped by district_name or
+// neighbourhood_name; ties share a rank (RANKX default Skip).
+District Rank =
+IF (
+    HASONEVALUE ( dim_district[district_name] ),
+    RANKX (
+        ALLSELECTED ( dim_district[district_name] ),
+        [Transactions Known]
+    )
+)
+
+Neighbourhood Rank =
+IF (
+    HASONEVALUE ( dim_neighbourhood[neighbourhood_name] ),
+    RANKX (
+        ALLSELECTED ( dim_neighbourhood[neighbourhood_name] ),
+        [Transactions Known]
+    )
+)
+
+// --- Time ----------------------------------------------------------
+
+// Year-over-year % using the year column (no full date table needed
+// because grain is monthly and years are complete).
+Transactions YoY % =
+VAR CurrentYear = MAX ( dim_date[year] )
+VAR CurrentValue = [Transactions Known]
+VAR PreviousValue =
+    CALCULATE (
+        [Transactions Known],
+        dim_date[year] = CurrentYear - 1
+    )
+RETURN
+    DIVIDE ( CurrentValue - PreviousValue, PreviousValue )
+// Format as percentage, 1 decimal. Blank when no previous year.
+
+// Average known transactions per month in context.
+Transactions per Month =
+DIVIDE (
+    [Transactions Known],
+    DISTINCTCOUNT ( dim_date[year_month] )
+)
+
+// --- Data quality (show these next to every total) -----------------
+
+// Cells suppressed in source (..) in current context.
+Suppressed Cells =
+CALCULATE (
+    COUNTROWS ( fact_market_monthly ),
+    fact_market_monthly[transactions_suppressed] = TRUE
+)
+
+Cells Total =
+COUNTROWS ( fact_market_monthly )
+
+// Share of cells suppressed — the honesty metric for the dashboard.
+Suppressed Share % =
+DIVIDE ( [Suppressed Cells], [Cells Total] )
+// Format as percentage, 1 decimal.

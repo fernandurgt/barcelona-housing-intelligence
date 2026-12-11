@@ -1,0 +1,44 @@
+# Render Blueprint: Spring Boot API + PostgreSQL (free tiers).
+# Docs: docs/deploy.md. No secrets live in this file; database
+# credentials are injected by Render via fromDatabase references.
+services:
+  - type: web
+    name: barcelona-housing-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      # Render injects PORT automatically; the app binds ${PORT:...}.
+      - key: DB_HOST
+        fromDatabase:
+          name: barcelona-housing-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: barcelona-housing-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: barcelona-housing-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: barcelona-housing-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: barcelona-housing-db
+          property: password
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://fernandurgt.github.io
+
+databases:
+  - name: barcelona-housing-db
+    plan: free
+    region: frankfurt
+    databaseName: housing
+    user: housing_app

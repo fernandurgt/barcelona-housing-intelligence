@@ -6,7 +6,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 
 .shell {
   width: min(1120px, calc(100% - 32px));
@@ -42,11 +42,13 @@ h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1; margin: 12px 0; }
 }
 
 .filters label { display: grid; gap: 6px; font-weight: 650; }
-.filters input {
+.filters input, .filters select {
   border: 0;
   border-radius: 12px;
   padding: 12px 14px;
-  min-width: min(280px, 80vw);
+  min-width: min(220px, 80vw);
+  background: white;
+  color: #172033;
 }
 
 button {

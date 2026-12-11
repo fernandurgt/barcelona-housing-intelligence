@@ -2,9 +2,23 @@
 
 A portfolio-grade, work-in-progress platform that turns housing data into secure APIs, analytical KPIs and decision-ready insights for Barcelona.
 
-> **Status: v0.2, work in progress.** Not deployed to production. Market activity data now comes from an **official Open Data BCN source (CC BY 4.0)**; the bundled listing sample remains **synthetic** and is labelled as such.
+> **Status: v0.3, work in progress.** Market activity data comes from an **official Open Data BCN source (CC BY 4.0)**; the bundled listing sample remains **synthetic** and is labelled as such.
 
 Built by **Fernando Silva** as a flagship project demonstrating Java/Spring Boot backend engineering, Python data/AI integration, PostgreSQL/SQL, BI thinking and a lightweight React interface.
+
+## Live demo
+
+**Dashboard:** <https://fernandurgt.github.io/barcelona-housing-intelligence/>
+(activates once GitHub Pages is enabled with source *GitHub Actions* —
+see [docs/deploy.md](docs/deploy.md))
+
+The dashboard shows **real official data** (Open Data BCN residential
+notarial transactions, 2024–2025) from a committed snapshot, and switches
+to the live Spring Boot API when `VITE_API_BASE_URL` is configured. The
+backend deploys to Render from the `render.yaml` Blueprint; step-by-step
+instructions and free-tier caveats are in [docs/deploy.md](docs/deploy.md).
+
+[![CI](https://github.com/fernandurgt/barcelona-housing-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/fernandurgt/barcelona-housing-intelligence/actions/workflows/ci.yml)
 
 ## What it does
 
@@ -148,7 +162,7 @@ The bundled `data-pipeline/data/sample_properties.csv` is **synthetic sample dat
 - [ ] Advanced SQL analytics pack (window functions, percentiles, query plans)
 - [ ] BI dashboard (Power BI/Tableau) with KPI screenshots and findings
 - [ ] AI provider integration with evaluation, fallback, latency/cost notes
-- [ ] Public demo deployment with seeded synthetic data
+- [x] Public demo deployment (GitHub Pages dashboard with official-data snapshot; Render Blueprint for API + PostgreSQL)
 
 ## Limitations
 
@@ -160,4 +174,4 @@ The bundled `data-pipeline/data/sample_properties.csv` is **synthetic sample dat
 
 ## Screenshots
 
-Screenshots will be added only from the running application with clearly labelled synthetic/demo data.
+Screenshots will be added only from the running application; the public dashboard shows official Open Data BCN data with source and licence attribution.
