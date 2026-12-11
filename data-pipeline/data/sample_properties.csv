@@ -1,0 +1,16 @@
+external_id,title,district,neighbourhood,price_eur,surface_m2,rooms,bathrooms,property_type,operation,source,listed_at
+synthetic-001,Synthetic flat in Eixample,Eixample,Dreta de l'Eixample,540000,92,3,2,APARTMENT,SALE,synthetic-sample,2026-01-05
+synthetic-002,Synthetic studio in Gracia,Gracia,Vila de Gracia,285000,54,1,1,APARTMENT,SALE,synthetic-sample,2026-01-06
+synthetic-003,Synthetic family flat in Sants,Sants-Montjuic,Sants,390000,88,3,2,APARTMENT,SALE,synthetic-sample,2026-01-07
+synthetic-004,Synthetic penthouse in Sarria,Sarria-Sant Gervasi,Sarria,980000,145,4,3,PENTHOUSE,SALE,synthetic-sample,2026-01-08
+synthetic-005,Synthetic flat in Poblenou,Sant Marti,Poblenou,465000,84,3,2,APARTMENT,SALE,synthetic-sample,2026-01-09
+synthetic-006,Synthetic flat in Les Corts,Les Corts,Les Corts,620000,105,3,2,APARTMENT,SALE,synthetic-sample,2026-01-10
+synthetic-007,Synthetic studio in Ciutat Vella,Ciutat Vella,El Born,310000,48,1,1,APARTMENT,SALE,synthetic-sample,2026-01-11
+synthetic-008,Synthetic flat in Horta,Horta-Guinardo,Horta,335000,79,3,1,APARTMENT,SALE,synthetic-sample,2026-01-12
+synthetic-009,Synthetic flat in Nou Barris,Nou Barris,Vilapicina,245000,68,2,1,APARTMENT,SALE,synthetic-sample,2026-01-13
+synthetic-010,Synthetic flat in Sant Andreu,Sant Andreu,Sant Andreu de Palomar,355000,76,3,1,APARTMENT,SALE,synthetic-sample,2026-01-14
+synthetic-011,Synthetic loft in Eixample,Eixample,Esquerra de l'Eixample,575000,98,2,2,LOFT,SALE,synthetic-sample,2026-01-15
+synthetic-012,Synthetic flat in Gracia,Gracia,Camp d'en Grassot,425000,81,3,2,APARTMENT,SALE,synthetic-sample,2026-01-16
+synthetic-012,Duplicate synthetic flat,Gracia,Camp d'en Grassot,425000,81,3,2,APARTMENT,SALE,synthetic-sample,2026-01-16
+synthetic-bad-001,Invalid price row,Eixample,,0,70,2,1,APARTMENT,SALE,synthetic-sample,2026-01-17
+synthetic-bad-002,Missing district row,,Nowhere,300000,70,2,1,APARTMENT,SALE,synthetic-sample,2026-01-18
