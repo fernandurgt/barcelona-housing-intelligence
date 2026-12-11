@@ -1,0 +1,103 @@
+name: Load test (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: k6 scenario
+        type: choice
+        options: [smoke, load, spike]
+        default: load
+      vus:
+        description: Virtual users for load/spike
+        type: string
+        default: "25"
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: housing
+          POSTGRES_USER: housing_app
+          POSTGRES_PASSWORD: load-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U housing_app -d housing"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: housing
+      DB_USER: housing_app
+      DB_PASSWORD: load-test-only
+      SERVER_PORT: "8080"
+      RATE_LIMIT_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build backend jar
+        working-directory: backend
+        run: mvn -B -DskipTests package
+      - name: Start backend
+        run: |
+          nohup java -jar backend/target/*.jar > backend.log 2>&1 &
+          echo $! > backend.pid
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8080/actuator/health > /dev/null; then
+              echo "backend healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "backend did not become healthy" >&2
+          cat backend.log >&2
+          exit 1
+      - name: Seed synthetic market fixture
+        run: |
+          docker run --rm --network host \
+            -e PGPASSWORD="$DB_PASSWORD" \
+            -v "$PWD/load-tests/fixtures:/fixtures:ro" \
+            postgres:16-alpine \
+            psql -h localhost -U "$DB_USER" -d "$DB_NAME" \
+              -v ON_ERROR_STOP=1 -f /fixtures/seed-market-synthetic.sql
+      - name: Smoke check endpoints
+        run: |
+          curl -fs "http://localhost:8080/api/market/districts?year=2025" | head -c 400
+          echo
+          curl -fs "http://localhost:8080/api/market/neighbourhoods?year=2025&limit=5" | head -c 400
+          echo
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6
+        env:
+          BASE_URL: http://localhost:8080
+          SCENARIO: ${{ inputs.scenario }}
+          VUS: ${{ inputs.vus }}
+        run: |
+          k6 run --summary-export=load-test-summary.json \
+            load-tests/k6/market-api.js | tee load-test-output.txt
+      - name: Upload load-test summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-summary
+          path: |
+            load-test-summary.json
+            load-test-output.txt
+            backend.log
+          if-no-files-found: ignore
+      - name: Stop backend
+        if: always()
+        run: kill "$(cat backend.pid)" || true
