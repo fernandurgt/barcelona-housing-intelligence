@@ -71,7 +71,7 @@ public class MarketRepository {
                        city_rank, share_of_city_pct
                 FROM market_neighbourhood_yearly_ranked
                 WHERE year = ? AND use_type_code = ?
-                  AND (? IS NULL OR district_code = ?)
+                  AND (?::integer IS NULL OR district_code = ?::integer)
                 ORDER BY city_rank, neighbourhood_name
                 LIMIT ?
                 """,
