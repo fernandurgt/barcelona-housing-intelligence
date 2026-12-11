@@ -86,6 +86,7 @@ jobs:
           SCENARIO: ${{ inputs.scenario }}
           VUS: ${{ inputs.vus }}
         run: |
+          set -o pipefail
           k6 run --summary-export=load-test-summary.json \
             load-tests/k6/market-api.js | tee load-test-output.txt
       - name: Upload load-test summary
