@@ -20,6 +20,14 @@ instructions and free-tier caveats are in [docs/deploy.md](docs/deploy.md).
 
 [![CI](https://github.com/fernandurgt/barcelona-housing-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/fernandurgt/barcelona-housing-intelligence/actions/workflows/ci.yml)
 
+## Screenshots
+
+![Dashboard hero — 16,645 known residential transactions in 2025](docs/screenshots/dashboard-hero.png)
+
+![District ranking with schematic tile map](docs/screenshots/dashboard-districts.png)
+
+![Neighbourhood ranking](docs/screenshots/dashboard-neighbourhoods.png)
+
 ## What it does
 
 - Ingests **official Open Data BCN notarial transactions + transmitted surface** (CC BY 4.0) via the CKAN API, joined on year/month/district/neighbourhood/use type

@@ -55,4 +55,4 @@ disable it for capacity runs, and say which you did when quoting numbers.
 
 | Date | Environment | Scenario | VUs | p95 | Error rate | Notes |
 |---|---|---|---|---|---|---|
-| _pending first CI run_ | GitHub Actions | load | 25 | — | — | Run the manual workflow and fill this in |
+| 2026-12-11 | GitHub Actions (CI runner, synthetic seed) | load | 25 | p95 1.44 ms, p99 2.76 ms | 0.00% (17,219 reqs, ~164 req/s) | Checks 100%; indicative only, not production capacity |
