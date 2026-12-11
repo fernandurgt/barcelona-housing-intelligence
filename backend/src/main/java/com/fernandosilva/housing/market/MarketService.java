@@ -1,6 +1,8 @@
 package com.fernandosilva.housing.market;
 
+import com.fernandosilva.housing.config.CacheConfig;
 import java.util.List;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,11 +19,19 @@ public class MarketService {
         this.repository = repository;
     }
 
+    @Cacheable(
+            value = CacheConfig.MARKET_DISTRICTS,
+            key = "#year + ':' + (#useTypeCode == null ? 1 : #useTypeCode)")
     @Transactional(readOnly = true)
     public List<DistrictMarketResponse> districts(int year, Integer useTypeCode) {
         return repository.districtYearly(year, useTypeCodeOrDefault(useTypeCode));
     }
 
+    @Cacheable(
+            value = CacheConfig.MARKET_NEIGHBOURHOODS,
+            key = "#year + ':' + (#useTypeCode == null ? 1 : #useTypeCode)"
+                    + " + ':' + (#districtCode == null ? 'all' : #districtCode)"
+                    + " + ':' + #limit")
     @Transactional(readOnly = true)
     public List<NeighbourhoodMarketResponse> neighbourhoods(
             int year, Integer useTypeCode, Integer districtCode, int limit) {

@@ -153,6 +153,18 @@ The bundled `data-pipeline/data/sample_properties.csv` is **synthetic sample dat
 - Non-root containers where feasible
 - See [SECURITY.md](SECURITY.md) and [docs/threat-model.md](docs/threat-model.md)
 
+## Scalability
+
+Stateless modular monolith, indexed PostgreSQL, idempotent ingestion,
+and a read path decoupled from writes: the public dashboard is a static
+official-data snapshot on GitHub Pages (CDN), while the API serves
+monthly market data behind HTTP `Cache-Control` + Caffeine caching, a
+per-IP rate limiter and a bounded HikariCP pool. k6 load tests live in
+[`load-tests/`](load-tests/README.md) with a manual CI workflow;
+recorded capacity numbers are pending the first run and CI figures will
+be labelled indicative, not production capacity. Design, bottlenecks
+and trigger-based roadmap: [docs/scalability.md](docs/scalability.md).
+
 ## Roadmap
 
 - [x] v0.1 monorepo scaffold: API, pipeline, dashboard, CI, docs
