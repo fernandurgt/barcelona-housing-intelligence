@@ -1,5 +1,6 @@
 package com.fernandosilva.housing.common;
 
+import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,6 +17,17 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError(Instant.now(), 404, "Not Found", ex.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException ex) {
+        Map<String, String> fields = ex.getConstraintViolations().stream()
+                .collect(Collectors.toMap(
+                        violation -> violation.getPropertyPath().toString(),
+                        violation -> violation.getMessage() == null ? "invalid" : violation.getMessage(),
+                        (first, second) -> first));
+        return ResponseEntity.badRequest()
+                .body(new ApiError(Instant.now(), 400, "Bad Request", "Validation failed", fields));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

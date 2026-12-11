@@ -2,13 +2,16 @@
 
 A portfolio-grade, work-in-progress platform that turns housing data into secure APIs, analytical KPIs and decision-ready insights for Barcelona.
 
-> **Status: v0.1 scaffold.** This repository is not deployed to production and does not claim real market coverage yet. The bundled dataset is **synthetic** and exists only to prove the pipeline end to end.
+> **Status: v0.2, work in progress.** Not deployed to production. Market activity data now comes from an **official Open Data BCN source (CC BY 4.0)**; the bundled listing sample remains **synthetic** and is labelled as such.
 
 Built by **Fernando Silva** as a flagship project demonstrating Java/Spring Boot backend engineering, Python data/AI integration, PostgreSQL/SQL, BI thinking and a lightweight React interface.
 
 ## What it does
 
-- Ingests housing records from CSV (synthetic sample today; official open-data sources next)
+- Ingests **official Open Data BCN notarial transactions + transmitted surface** (CC BY 4.0) via the CKAN API, joined on year/month/district/neighbourhood/use type
+- Loads official records into PostgreSQL with idempotent upserts and ingestion-run provenance (source, licence, retrieval time, row counts)
+- Serves district/neighbourhood market rankings from analytical SQL views (window functions)
+- Ingests housing records from CSV (synthetic sample for the listing/AI demo)
 - Cleans, validates and deduplicates records with an explicit data-quality report
 - Computes KPIs such as median price and median price per m² by district
 - Enriches listings through a provider-agnostic AI interface with a deterministic local fallback (no API key required)
@@ -54,6 +57,35 @@ python3 -m unittest discover -s tests -v
 
 Outputs: `cleaned_properties.csv`, `enriched_properties.json`, `kpis.json`, `quality_report.json`.
 
+### 1b. Official open data (Open Data BCN, CC BY 4.0)
+
+```bash
+cd data-pipeline
+PYTHONPATH=src python3 -m housing_pipeline.cli open-data \
+  --from-year 2024 --to-year 2025 --out-dir out
+```
+
+Outputs: `market_transactions_monthly.csv`, `market_kpis.json`,
+`market_quality_report.json`, `ingestion_manifest.json`.
+
+To load into PostgreSQL (start the stack once so Flyway applies V2, then):
+
+```bash
+pip install '.[postgres]'   # optional psycopg extra; core pipeline is stdlib-only
+DATABASE_URL=postgresql://housing_app:change-me-local-only@localhost:5432/housing \
+PYTHONPATH=src python3 -m housing_pipeline.cli open-data \
+  --from-year 2024 --to-year 2025 --out-dir out --load-postgres
+```
+
+Market API (residential by default, `useTypeCode=1`):
+
+- `GET /api/market/districts?year=2025`
+- `GET /api/market/neighbourhoods?year=2025&districtCode=2&limit=20`
+
+Counts exclude suppressed small cells (`..` in the source), so totals are
+lower bounds. This dataset contains **no prices**. Full provenance and
+caveats: [docs/data-sources.md](docs/data-sources.md).
+
 ### 2. Full stack with Docker
 
 ```bash
@@ -87,11 +119,16 @@ mvn spring-boot:run
 
 Full definitions, grain and caveats: [docs/kpi-dictionary.md](docs/kpi-dictionary.md).
 
-## Data sources and licence caveat
+## Data sources and licence
 
-The bundled `data-pipeline/data/sample_properties.csv` is **synthetic sample data created for development**. It must not be presented as Barcelona market evidence.
+Official market data: **Ajuntament de Barcelona, Open Data BCN, CC BY 4.0**
+— notarial property transactions and transmitted surface by use type,
+retrieved through the CKAN API. Only geolocated transactions are published
+and small counts are suppressed, so totals are lower bounds; there is no
+price data in this source. See [docs/data-sources.md](docs/data-sources.md)
+for attribution, grain, retrieval method and limitations.
 
-Planned real sources are official open-data portals (for example Open Data BCN / Idescat / INE). Before ingesting any source, its licence, attribution requirements, update cadence and permitted use will be documented in this repository. Scraping sources whose terms prohibit it is out of scope.
+The bundled `data-pipeline/data/sample_properties.csv` is **synthetic sample data created for development**. It must not be presented as Barcelona market evidence. Scraping sources whose terms prohibit it is out of scope.
 
 ## Security
 
@@ -105,8 +142,8 @@ Planned real sources are official open-data portals (for example Open Data BCN /
 ## Roadmap
 
 - [x] v0.1 monorepo scaffold: API, pipeline, dashboard, CI, docs
-- [ ] Ingest first official open-data source with licence documentation
-- [ ] Persist pipeline output into PostgreSQL with ingestion-run tracking
+- [x] Ingest first official open-data source with licence documentation (Open Data BCN, CC BY 4.0)
+- [x] Persist pipeline output into PostgreSQL with ingestion-run tracking
 - [ ] Authentication/authorization for write endpoints
 - [ ] Advanced SQL analytics pack (window functions, percentiles, query plans)
 - [ ] BI dashboard (Power BI/Tableau) with KPI screenshots and findings
@@ -115,7 +152,8 @@ Planned real sources are official open-data portals (for example Open Data BCN /
 
 ## Limitations
 
-- Synthetic sample data only; no real market conclusions yet
+- Official data covers transaction counts/surface only (no prices); listing/price demo data is still synthetic
+- Official totals are lower bounds (geolocated transactions only, suppressed small counts)
 - AI enrichment currently uses a deterministic local fallback, not a hosted LLM
 - Write endpoints are not yet protected by user authentication
 - No production deployment, SLA or real-user traffic is claimed
